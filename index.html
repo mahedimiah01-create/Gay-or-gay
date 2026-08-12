@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <title>Test di Compatibilità - Glompo</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Courier New', Courier, monospace; }
+    body { background-color: #0f172a; color: #38bdf8; display: flex; justify-content: center; align-items: center; min-height: 100vh; padding: 20px; }
+    .container { background: #1e293b; padding: 30px; border-radius: 12px; box-shadow: 0 10px 25px rgba(0,0,0,0.5); max-width: 550px; width: 100%; text-align: center; border: 1px solid #334155; }
+    h1 { margin-bottom: 15px; color: #f8fafc; font-size: 1.5rem; }
+    p { margin-bottom: 15px; color: #cbd5e1; font-size: 0.95rem; }
+    .alphabet-box { background: #334155; padding: 10px; border-radius: 6px; font-size: 0.75rem; color: #cbd5e1; text-align: left; margin-bottom: 15px; line-height: 1.5; }
+    .clue-box { background: #0f172a; padding: 12px; border-radius: 8px; border: 1px dashed #38bdf8; margin-bottom: 15px; }
+    .cipher-text { font-size: 1.3rem; font-weight: bold; color: #f43f5e; letter-spacing: 3px; }
+    input[type="text"] { width: 100%; padding: 12px; border-radius: 6px; border: 1px solid #475569; background: #0f172a; color: #fff; text-align: center; margin-bottom: 10px; text-transform: uppercase; outline: none; }
+    input[type="text"]:focus { border-color: #38bdf8; }
+    button { width: 100%; padding: 12px; border: none; border-radius: 6px; background: #0284c7; color: white; font-weight: bold; cursor: pointer; margin-top: 5px; }
+    button:hover { background: #0369a1; }
+    .options-container { display: flex; flex-direction: column; gap: 8px; margin-bottom: 15px; text-align: left; }
+    .option-label { background: #0f172a; padding: 10px; border-radius: 6px; border: 1px solid #475569; cursor: pointer; color: #e2e8f0; display: flex; align-items: center; gap: 10px; }
+    .message { margin-top: 10px; font-weight: bold; min-height: 20px; }
+    .error { color: #f87171; }
+    .spinner { border: 4px solid #334155; border-top: 4px solid #38bdf8; border-radius: 50%; width: 40px; height: 40px; animation: spin 1s linear infinite; margin: 20px auto; }
+    @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+  </style>
+</head>
+<body>
+
+<div class="container" id="app">
+  <h1>BENVENUTO!</h1>
+  <input type="text" id="userNameInput" placeholder="IL TUO NOME..." autocomplete="off">
+  <button onclick="startTest();">INIZIA IL TEST</button>
+</div>
+
+<audio id="bgMusic" src="cool-city.mp3" loop preload="auto"></audio>
+
+<script>
+  const alphabetLegend = "A=@ | B=8 | C=( | D=] | E=3 | F=# | G=6 | H=& | I=1 | J=; | K=< | L=7 | M=^ | N=~ | O=0 | P=? | Q=9 | R=% | S=$ | T=+ | U=_ | V=/ | W=* | X=! | Y== | Z=2";
+
+  const allWords = ["MAHEDI", "GLOMPO", "PIZZA", "POMODORO", "TAVOLO", "LETTO", "DOMANDA", "TELEFONO", "VENTILATORE", "DIEFFE BROS", "GIANLUCA", "LIBRO", "SEGRETO", "CAVALLO", "CANDY", "GELATO", "VERONA", "ITALIA", "FINESTRA", "PIATTO", "RAGNO", "SCUOLA", "MACCHINA", "VALIGIA", "ZAINO", "PENNA", "DIVANO", "RAYAN", "WEST", "OVEST", "SUD", "NORD", "ROSSO", "BLU", "VERDE", "GRIGIO", "BIANCO", "NERO"];
+  
+  const originalQuestions = [
+    { text: "1. SEI GAY?", options: [{ text: "SÌ", score: 100 }, { text: "NO", score: 1 }, { text: "SONO GLOMPO", score: 1 }] },
+    { text: "2. SEI UN MASCHIO O UNA FEMMINA?", options: [{ text: "MASCHIO", score: 5 }, { text: "FEMMINA", score: 5 }, { text: "SONO GLOMPO", score: 1 }] },
+    { text: "3. HAI DEI AMICI?", options: [{ text: "SÌ", score: 2 }, { text: "NO", score: 4 }, { text: "NON LO SO", score: 3 }, { text: "NON TANTI", score: 1 }, { text: "SONO GLOMPO", score: 1 }] },
+    { text: "4. I TUOI AMICI SONO MASCHI O FEMMINE?", options: [{ text: "MASCHI", score: 6 }, { text: "FEMMINE", score: 4 }, { text: "SONO GLOMPO", score: 1 }] },
+    { text: "5. HAI UN PAPÀ?", options: [{ text: "SÌ", score: 5 }, { text: "NO", score: 5 }, { text: "NON LO SO", score: 6 }, { text: "SONO GLOMPO", score: 1 }] },
+    { text: "6. HAI UNA MAMMA?", options: [{ text: "SÌ", score: 2 }, { text: "NO", score: 2 }, { text: "NON LO SO", score: 5 }, { text: "SONO GLOMPO", score: 1 }] },
+    { text: "7. SEI ORFANO?", options: [{ text: "SÌ", score: 4 }, { text: "NO", score: 5 }, { text: "NON LO SO", score: 3 }, { text: "FORSE", score: 3 }, { text: "SONO GLOMPO", score: 1 }] },
+    { text: "8. CONOSCI MAHEDI?", options: [{ text: "SÌ", score: 1 }, { text: "NO", score: 5 }, { text: "NON LO SO", score: 4 }, { text: "FORSE", score: 2 }, { text: "SONO GLOMPO", score: 1 }] },
+    { text: "9. SEI UN COMUNISTA?", options: [{ text: "SÌ", score: 7 }, { text: "NO", score: 0 }, { text: "FORSE", score: 4 }, { text: "SONO GLOMPO", score: 1 }] },
+    { text: "10. TI PIACE LA PATATA?", options: [{ text: "SÌ", score: 1.5 }, { text: "NO", score: 2 }, { text: "UN POOO", score: 2.5 }, { text: "SONO GLOMPO", score: 1 }] },
+    { text: "11. TI PIACE LA BANANA?", options: [{ text: "SÌ", score: 3 }, { text: "NO", score: 2.5 }, { text: "UN POOO", score: 1.5 }, { text: "SONO GLOMPO", score: 1 }] },
+    { text: "12. ACQUA FRIZZANTE O NATURALE?", options: [{ text: "NATURALE", score: 1.5 }, { text: "FRIZZANTE", score: 3 }, { text: "SONO GLOMPO", score: 1 }] },
+    { text: "13. SEI TRANS?", options: [{ text: "SÌ", score: 3 }, { text: "NO", score: 2 }, { text: "SONO GLOMPO", score: 1 }] },
+    { text: "14. CONOSCI GLOMPO?", options: [{ text: "SÌ", score: 1 }, { text: "NO", score: 2 }, { text: "SONO GLOMPO", score: 0 }] },
+    { text: "15. LOLLO LACUSTRE O LYON?", options: [{ text: "LOLLO", score: 3 }, { text: "LYON", score: 0 }, { text: "SONO GLOMPO", score: 1 }] },
+    { text: "16. DIAMANTI O SMERALDI?", options: [{ text: "DIAMANTI", score: 2 }, { text: "SMERALDI", score: 2 }, { text: "SONO GLOMPO", score: 1 }] },
+    { text: "17. LUNGO O CORTO?", options: [{ text: "LUNGO", score: 4 }, { text: "CORTO", score: 3 }, { text: "ENTRAMBI", score: 7 }, { text: "SONO GLOMPO", score: 1 }] },
+    { text: "18. RED BULL O MOSTER?", options: [{ text: "RED BULL", score: 1.5 }, { text: "MOSTER", score: 1.5 }, { text: "ENTRAMBE", score: 1 }, { text: "SONO GLOMPO", score: 1 }] },
+    { text: "19. HAI UNA PALLA IN TESTA?", options: [{ text: "SÌ", score: 5 }, { text: "NO", score: 2 }, { text: "SONO INDIANO", score: 0 }, { text: "SONO GLOMPO", score: 1 }] },
+    { text: "20. CONOSCI AVOCADOGABB?", options: [{ text: "SÌ", score: 20 }, { text: "NO", score: 2 }, { text: "NON SO CHI CAVOLO È", score: 5 }, { text: "SONO GLOMPO", score: 1 }] }
+  ];
+
+  let selectedWords = [];
+  let currentStep = 0, totalScore = 0, userName = "";
+
+  function encodeWord(word) {
+    const map = {'a':'@','b':'8','c':'(','d':']','e':'3','f':'#','g':'6','h':'&','i':'1','j':';','k':'<','l':'7','m':'^','n':'~','o':'0','p':'?','q':'9','r':'%','s':'$','t':'+','u':'_','v':'/','w':'*','x':'!','y':'=','z':'2',' ':' '};
+    return word.toLowerCase().split('').map(char => map[char] || char).join('');
+  }
+
+  function startMusic() {
+    const audio = document.getElementById('bgMusic');
+    audio.volume = 0.5;
+    audio.play().catch(e => console.log("AUDIO BLOCCATO"));
+  }
+
+  function startTest() {
+    const name = document.getElementById('userNameInput').value.trim();
+    if (!name) return alert("INSERISCI IL TUO NOME!");
+    userName = name.toUpperCase();
+    
+    startMusic();
+    selectedWords = [...allWords].sort(() => 0.5 - Math.random()).slice(0, 20);
+    currentStep = 0; 
+    totalScore = 0;
+    loadQuestion();
+  }
+
+  function loadQuestion() {
+    if (currentStep >= 20) return showLoading();
+    const word = selectedWords[currentStep];
+    
+    document.getElementById('app').innerHTML = `
+      <h1>DOMANDA ${currentStep + 1} DI 20</h1>
+      <div class="alphabet-box"><strong>LEGENDA:</strong><br>${alphabetLegend}</div>
+      <div class="clue-box"><p>DECIFRA:</p><div class="cipher-text">${encodeWord(word)}</div></div>
+      <input type="text" id="cipherAnswer" placeholder="SOLUZIONE..." autocomplete="off">
+      <button onclick="verify('${word}')">VERIFICA CODICE</button>
+      <div class="message error" id="cipherFeedback"></div>
+    `;
+  }
+
+  function verify(word) {
+    const val = document.getElementById('cipherAnswer').value.trim().toUpperCase();
+    if (val !== word) {
+      document.getElementById('cipherFeedback').innerText = "Errore!";
+      return;
+    }
+    loadOptionsStep();
+  }
+
+  function loadOptionsStep() {
+    const q = originalQuestions[currentStep];
+    let html = `<h1>${q.text}</h1><div class="options-container">`;
+    q.options.forEach((opt, index) => {
+      html += `<label class="option-label"><input type="radio" name="ans" value="${opt.score}"> ${index + 1}. ${opt.text}</label>`;
+    });
+    html += `</div><button onclick="saveAndNext()">CONFERMA</button>`;
+    document.getElementById('app').innerHTML = html;
+  }
+
+  function saveAndNext() {
+    const sel = document.querySelector('input[name="ans"]:checked');
+    if (!sel) return alert("SELEZIONA UNA RISPOSTA!");
+    
+    // Chiede conferma con il nome dell'utente
+    if (!confirm(`Sei sicuro della tua scelta, ${userName}?`)) {
+      return;
+    }
+
+    totalScore += parseFloat(sel.value);
+    currentStep++;
+    loadQuestion();
+  }
+
+  function showLoading() {
+    document.getElementById('app').innerHTML = `<h1>ELABORAZIONE...</h1><p>ATTENDI ${userName}...</p><div class="spinner"></div>`;
+    setTimeout(showResult, 3000);
+  }
+
+  function showResult() {
+    let p = Math.min(Math.round(totalScore), 100);
+    let evalText = p < 50 ? "SEI UN PO' GAY" : p < 75 ? "SEI PARZIALMENTE GAY" : p <= 85 ? "SEI GAY MA NON AL MASSIMO" : "SEI GAY";
+    
+    document.getElementById('app').innerHTML = `
+      <h1>RISULTATO FINALE</h1>
+      <p>UTENTE: <strong>${userName}</strong></p>
+      <div style="font-size: 2.5rem; font-weight: bold; color: #38bdf8; margin: 20px 0;">${p}% GAY</div>
+      <p style="font-size: 1.2rem; color: #f43f5e; font-weight: bold; margin-bottom: 25px;">${evalText}</p>
+      <button onclick="location.reload()">RICOMINCIA IL TEST</button>
+    `;
+  }
+</script>
+</body>
+</html>
